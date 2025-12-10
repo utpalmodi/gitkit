@@ -1,0 +1,385 @@
+###################################################################################################################
+# gitbash layout
+###################################################################################################################
+/ (~/git)
+|-- shell
+    |-- *.sh
+    
+|-- repos
+    |-- proj_grp01__all
+        |-- proj_subgroup01
+            |-- project repo01
+            |-- project repo02
+            |-- project repon
+        |-- proj_subgroup02
+        |-- proj_subgroupn
+###################################################################################################################
+# gitbash scripts
+###################################################################################################################
+# 1. git_profile.sh
+# 2. git_profile_grp01.sh
+# 3. clone_this.sh
+# 4. clone_grp01.sh
+# 5. gits_all.sh
+# 6. git_list.sh
+###################################################################################################################
+
+###################################################################################################################
+### git_profile.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Description: To set gitbash base profile
+  # Who         When      What
+  # Utpal Modi      05-Aug-2024   Initial Version
+  ################################################################################################
+  #shopt -s expand_aliases
+
+  Static() {
+    # change the followings as needed
+    ROOT="000_workspace"
+    ROOT="Documents" # for windows
+    export GRP01_SUBGRPS=('subgrp01' 'subgrp02')
+    return
+  }
+
+  Home() {
+    export HM="/home/<username>"
+    export HM="c:/Users/<username>" # for windows
+    return
+  }
+
+  Base() {
+    cd || exit
+    export BASE="$HM/${ROOT}"
+    export GIT="${BASE}/git"
+    export GIT_REPOS="${GIT}/repos"
+    export GIT_SHELL="${GIT}/shell"
+    #  PATH="$PATH:${GIT_SHELL}"
+    PATH="$PATH:~/${ROOT}/git/shell" # for windows
+    PWD="$(pwd)"
+    alias cd_git_shell="cd ${GIT_SHELL}"
+    alias cd_git_repos="cd ${GIT_REPOS}"
+    alias gits="git status"
+    alias gitc="git config --list"
+    alias gits_all=". gits_all.sh"
+    CLONE_CMD="${GIT_SHELL}/clone_this.sh"
+    return
+  }
+
+  List() {
+    echo ""
+    echo "git shell commands available are:"
+    cd "${GIT_SHELL}" || exit
+    find ./ -name "*.sh" -printf "\t%f\n"
+    echo ""
+    cd "${GIT_REPOS}" || exit
+    pwd
+    return
+  }
+
+  ########
+  # Main()
+  ########
+  Home
+  Static
+  Base
+  # Call out to repo groups
+  . "${GIT_SHELL}/git_profile_grp01.sh"
+
+  # list scripts
+  List
+
+  # IMPORTANT: do not exit this shell
+
+###################################################################################################################
+### git_profile_grp01.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Description: To set gitbash grp01 profile
+  # Who 				When 			What
+  # Utpal Modi			05-Aug-2024		Initial Version
+  ################################################################################################
+  CD() {
+    GIT_GRP01="grp01__all"
+    export GIT_ROOT__GRP01="${GIT_REPOS}/${GIT_GRP01}"
+    export GIT_URL__GRP01="https://gitlab.com/<org>/<gpr01>"
+    alias cd_grp01="cd ${GIT_ROOT__GRP01}"
+    alias cd_grp01_repo01="cd ${GIT_ROOT__GRP01}/<subgrp01>/<repo01>"
+    alias cd_grp01_repo02="cd ${GIT_ROOT__GRP01}/<subgrp01>/<repo02>"
+    return
+  }
+
+  Clone() {
+    alias clone_grp01_repo01="${CLONE_CMD} -u ${GIT_URL__GRP01} -d ${GIT_ROOT__GRP01} -g <subgrp01> -p <repo01>"
+    alias clone_grp01_repo02="${CLONE_CMD} -u ${GIT_URL__GRP01} -d ${GIT_ROOT__GRP01} -g <subgrp01> -p <repo02>"
+    return
+  }
+
+  Pull () {
+    alias cd_grp01_repo01="cd_grp01_repo01; git pull"
+    alias cd_grp01_repo02="cd_grp01_repo02; git pull"
+    return  
+  }
+
+  ########
+  # Main()
+  ########
+  CD
+  Clone
+  Pull
+
+  # IMPORTANT: do not exit this shell
+
+###################################################################################################################
+### clone_this.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Who 				When 			What
+  # Utpal Modi			05-Aug-2024		Initial Version
+  ################################################################################################
+
+  Usage() {
+    echo "Usage: ${PGM} -h u<url> g<group> p<project> d<dir_root>"
+    echo "     : -h - display help"
+    echo "     : -u - git URL follows"
+    echo "     : -g - git project GROUP follows"
+    echo "     : -p - git PROJECT follows"
+    echo "     : -d - git DIR_ROOT follows"
+    return
+  }
+
+  #######
+  #Main()
+  #######
+  PGM="$(basename "$0")"
+  while getopts "hg:u:p:d:" arg; do
+    case "$arg" in
+      h)
+        Usage; exit 0;;
+      g)
+        GRP="$OPTARG";;
+      u)
+        URL="$OPTARG";;
+      p)
+        PRJ="$OPTARG";;
+      d)
+        DIR="$OPTARG";;
+      *)
+        Usage; exit 1;;
+    esac
+  done
+  if [ -z "${GRP}" ] || [ -z "${URL}" ] || [ -z "${PRJ}" ] || [ -z "${DIR}" ]
+  then
+     Usage
+     exit 1
+  fi
+  if [ "${GRP}" = "N/A" ]; then
+     GRP=""
+  fi
+  DIR_GRP="${DIR}/${GRP}"
+  echo "Cloning ${URL}/${GRP}/${PRJ} ..."
+  if ! cd "${DIR_GRP}" >/dev/null 2>&1
+  then
+     mkdir "${DIR_GRP}"
+  fi
+  cd "${DIR_GRP}" || exit
+  if [ -f "${PRJ}".lock ];
+  then
+     echo "${PRJ}.lock: project lock found, cloning skipped"
+  else
+     rm -rf "${PRJ}"
+     echo "PWD=$(pwd)"
+     echo "git clone ${URL}/${GRP}/${PRJ}.git"
+     git clone "${URL}/${GRP}/${PRJ}.git"
+  fi
+  exit 0
+
+  # the end
+###################################################################################################################
+### clone_grp01.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Who             When          What
+  # Utpal Modi      05-Aug-2024   Initial Version
+  ################################################################################################
+  shopt -s expand_aliases
+
+  # run git_profile first
+  source git_profile.sh >>/dev/null 2>&1
+
+  Usage() {
+    echo "Usage: ${PGM} -h g<group> p<project>"
+    echo "     : -h - display help"
+    echo "     : -g - git project GROUP follows"
+    echo "     : -p - git PROJECT follows"
+    return
+  }
+
+  All() {
+    clone_this.sh -u "${URL}" -d ${DIR} -g <subgrp01> -p <repo01>
+    clone_this.sh -u "${URL}" -d ${DIR} -g <subgrp01> -p <repo02>
+    return
+  }
+
+  One() {
+    GRP="$1"
+    PRJ="$2"
+    clone_this.sh -u "${URL}" -d "${DIR}" -g "${GRP}" -p "${PRJ}"
+    return
+  }
+
+  #######
+  #Main()
+  #######
+  GRP=""
+  PRJ=""
+  PGM="$(basename "$0")"
+  URL="${GIT_URL__GRP01}"
+  DIR="${GIT_ROOT__GRP01}"
+
+  while getopts "hg:p:" arg; do
+    case "$arg" in
+      h)
+        Usage; exit 0;;
+      g)
+        GRP="$OPTARG";;
+      p)
+        PRJ="$OPTARG";;
+      *)
+        Usage; exit 1;;
+    esac
+  done
+  if [ "${GRP}" != "" ] && [ "${PRJ}" != "" ]
+  then
+    One "${GRP}" "${PRJ}"
+  else
+    All
+  fi
+
+  exit 0
+  # the end
+
+###################################################################################################################
+### gitp_grp01.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Who 				When 			What
+  # Utpal Modi			05-Aug-2024		Initial Version
+  ################################################################################################
+  shopt -s expand_aliases
+
+  #########
+  # Main()
+  #########
+  cdir="$(pwd)"
+  echo "-----------------------------------------------------------------------"
+  echo "GRP01 Repositories"
+  echo "-----------------------------------------------------------------------"
+
+  pull_grp01_repo01
+  pull_grp01_repo02
+
+  cd "${cdir}"
+  # the end
+###################################################################################################################
+### gits_all.sh
+###################################################################################################################
+  #!/bin/bash
+  ################################################################################################
+  # Who 				When 			What
+  # Utpal Modi			05-Aug-2024		Initial Version
+  ################################################################################################
+  shopt -s expand_aliases
+
+  gitStatus() {
+    eval "cd_${1}_${3}" || return
+    size="$(echo ${1} | wc -c)"
+    spaces=""
+    for ((i = 1; i < ${size}; i++)); do
+      spaces="${spaces} "
+    done
+    git_status="$(git status | head -2 | tail -1)"
+    if [ ! -z "${2}" ]; then
+      echo "${2}-${3} - ${git_status}"
+    else
+      echo "${3} - ${git_status}"
+    fi
+    if [[ "${git_status}" =~ "/feat" ]]; then
+      git status --porcelain | sed s/^...//
+    fi
+    return 0
+  }
+
+  #########
+  # Main()
+  #########
+  cdir="$(pwd)"
+
+  echo "-----------------------------------------------------------------------"
+  echo "GRP01 Repositories"
+  echo "-----------------------------------------------------------------------"
+  gitStatus "grp01" "subgrp01" "repo01"
+  gitStatus "grp01" "subgrp01" "repo01"
+
+  cd "${cdir}"
+  # the end
+
+###################################################################################################################
+### git_list.sh
+###################################################################################################################
+  #!/bin/bash
+  PGM=$(basename "$0")
+
+  ListBranch() {
+    git status
+    git for-each-ref --format='%(authorname),%(refname:lstrip=3),%(refname:short)' --sort=authorname | while IFS=',' read author branch remote_branch; do   printf "%20s | %40s | %s\n" "$author" "$branch" "$remote_branch"; done
+    return
+  }
+
+  ListFiles() {
+    git status
+    git whatchanged --name-only --pretty="" origin..HEAD | sort -u
+    return
+  }
+
+  ListCommits() {
+    git log --graph --oneline --decorate -p
+    return
+  }
+
+  Usage() {
+    echo "Usage: ${PGM} -hbcf"
+    echo "     : -h - display help"
+    echo "     : -b - List all branches, grep output with your name for your branches"
+    echo "     : -c - List all commits"
+    echo "     : -f - List all files updated in your branch"
+    return
+  }
+
+  #######
+  #Main()
+  #######
+  while getopts "hbcf" arg; do
+    case "$arg" in
+      h)
+        Usage;;
+      b)
+        ListBranch ;;
+      c)
+        ListCommits;;
+      f)
+        ListFiles ;;
+      *)
+        Usage; exit 1 ;;
+    esac
+  done
+  exit 0
+
+  # the end
+###################################################################################################################
+###################################################################################################################
